@@ -189,18 +189,19 @@ function ensureLivePresence(records, employees, shifts, now) {
   const openCount = todayRecs.filter((r) => !r.out_at).length;
   if (openCount >= 4) return;
 
-  const candidates = employees.filter((emp) => {
-    const shift = shiftById[emp.shift_id];
-    const startMin = hhmmToMin(shift.start);
-    const startAt = new Date(startOfDay(now).getTime() + startMin * 60000);
-    return startAt < now && !todayRecs.some((r) => r.employee_id === emp.id);
-  });
+  const shiftStartAt = (emp) => new Date(startOfDay(now).getTime() + hhmmToMin(shiftById[emp.shift_id].start) * 60000);
 
-  candidates.slice(0, 4).forEach((emp, i) => {
-    // Start them 40–190 minutes ago so "time inside" looks plausible at any hour.
-    const minutesAgo = 40 + i * 35 + Math.round(Math.random() * 30);
-    const inAt = new Date(now.getTime() - minutesAgo * 60000);
-    if (inAt.getTime() < startOfDay(now).getTime()) return;
+  const candidates = employees
+    .filter((emp) => shiftStartAt(emp) < now && !todayRecs.some((r) => r.employee_id === emp.id))
+    // Whoever's shift started most recently is the plausible person still inside.
+    .sort((a, b) => shiftStartAt(b) - shiftStartAt(a));
+
+  candidates.slice(0, 4).forEach((emp) => {
+    // Punch in a few minutes around their own shift start (-6..+8 min), the way a
+    // real morning looks, so lateness stays realistic at any hour of the day.
+    const inOff = -6 + Math.round(Math.random() * 14);
+    const inAt = new Date(shiftStartAt(emp).getTime() + inOff * 60000);
+    if (inAt > now) return;
     records.push({
       id: `rec_${ds}_${emp.code}`,
       employee_id: emp.id,

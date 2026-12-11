@@ -1,6 +1,6 @@
 // Offline cache: the app is fully local-first, so a network-first-for-nothing
 // strategy is fine — cache-first with a background refresh.
-const CACHE = 'dawam-v2';
+const CACHE = 'dawam-v3';
 const ASSETS = [
   './',
   './index.html',
